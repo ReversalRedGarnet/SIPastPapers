@@ -46,9 +46,9 @@ export async function generateMetadata({ params }: SeriesPageProps): Promise<Met
 // The list of possible years itself never changes (see listBrowseYears).
 // What does change is which years actually have content, and that only
 // updates when the operator publishes something using the command-line
-// tool — which happens occasionally, not continuously. So a 15-minute
+// tool — which happens occasionally, not continuously. So an hour's
 // cache is fine here.
-export const revalidate = 900;
+export const revalidate = 3600;
 
 // `generateStaticParams` is a Next.js convention function that lists every
 // value of `params` (see the interface above) the site should build a page

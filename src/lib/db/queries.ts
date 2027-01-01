@@ -485,25 +485,6 @@ export const searchPublicArtifacts = cache(async (filters: PublicArtifactFilters
   return rows.map(hydratePublicRecord);
 });
 
-/**
- * Same as searchPublicArtifacts above, but with the results cached for up
- * to 60 seconds so we don't hit the database on every single request.
- * Used by the sitemap, which needs "every public paper" with no filters.
- * The main search-results page uses the paginated cached version below
- * instead (searchPublicArtifactsPageCached).
- */
-// `unstable_cache(...)` is Next.js's own caching helper (different from
-// React's `cache()` used above -- see that comment for the distinction).
-// It's another higher-order function: give it a function, a name to
-// identify this cache entry by, and a duration, and it hands back a new
-// version of that function which remembers its answer for that long,
-// shared across every visitor, not just within one page load.
-export const searchPublicArtifactsCached = unstable_cache(
-  searchPublicArtifacts,
-  ["search-public-artifacts"],
-  { revalidate: 60 }
-);
-
 const RESULTS_PAGE_SIZE = 25;
 const RESULTS_MAX_PAGE_SIZE = 100;
 
@@ -583,6 +564,12 @@ export async function searchPublicArtifactsPage(
  * database each time. Each distinct combination of filters + page number
  * gets its own cache entry, so different searches never mix results.
  */
+// `unstable_cache(...)` is Next.js's own caching helper (different from
+// React's `cache()` used above -- see that comment for the distinction).
+// It's another higher-order function: give it a function, a name to
+// identify this cache entry by, and a duration, and it hands back a new
+// version of that function which remembers its answer for that long,
+// shared across every visitor, not just within one page load.
 export const searchPublicArtifactsPageCached = unstable_cache(
   searchPublicArtifactsPage,
   ["search-public-artifacts-page"],

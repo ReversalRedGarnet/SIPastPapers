@@ -14,8 +14,9 @@ export const metadata: Metadata = {
 };
 
 // Same reasoning as the browse pages -- this only changes when the
-// operator publishes/unpublishes something via the command-line tool.
-export const revalidate = 300;
+// operator publishes/unpublishes something via the command-line tool, so
+// an hour's cache is fine.
+export const revalidate = 3600;
 
 /**
  * Builds a mailto link with a prefilled subject line naming the exact

@@ -58,10 +58,11 @@ export async function generateMetadata({ params }: SubjectPageProps): Promise<Me
   };
 }
 
-// This is the actual list of papers for one exam series/year/subject —
-// the page in the browse hierarchy closest to "did a new paper just get
-// published", so it gets the shortest cache time of any browse page.
-export const revalidate = 300;
+// This is the actual list of papers for one exam series/year/subject.
+// Cached for an hour like the other browse pages: a new paper can take
+// about that long to be listed here, but its own page can be opened within
+// about 30 seconds (see src/lib/db/public-paths.ts).
+export const revalidate = 3600;
 
 // Returning an empty list means "don't build any of these pages ahead of
 // time" -- each one is built the first time someone visits it, then cached

@@ -47,8 +47,8 @@ export async function generateMetadata({ params }: YearPageProps): Promise<Metad
 
 // The subjects available for a given exam series and year only change as
 // new papers get published for that combination — occasional, not
-// continuous — so a 15-minute cache works fine here.
-export const revalidate = 900;
+// continuous — so an hour's cache works fine here.
+export const revalidate = 3600;
 
 // This is required to make the caching above actually take effect on a
 // page whose web address has variable parts in it (exam series and year)

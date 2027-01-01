@@ -118,13 +118,13 @@ export function judgePath(paths: PublicPagePaths, pathname: string): PathVerdict
 //   (default 30), so a bot trying made-up addresses can't force a database
 //   query per request; a miss inside that gap is answered from the list as
 //   it stands;
-// - every PAGE_PATHS_REFRESH_SECONDS (default 300) in the background, as a
+// - every PAGE_PATHS_REFRESH_SECONDS (default 3600) in the background, as a
 //   fallback -- this is what drops a withdrawn paper (until then its page
 //   answers for itself).
 //
 // Each load writes one line of JSON to the log (see logLoad below).
 
-const DEFAULT_REFRESH_SECONDS = 300;
+const DEFAULT_REFRESH_SECONDS = 3600;
 const DEFAULT_MIN_RELOAD_SECONDS = 30;
 
 function secondsFromEnv(name: string, fallback: number): number {
@@ -137,7 +137,7 @@ function secondsFromEnv(name: string, fallback: number): number {
 }
 
 /**
- * PAGE_PATHS_REFRESH_SECONDS (default 300): how often the list of real
+ * PAGE_PATHS_REFRESH_SECONDS (default 3600): how often the list of real
  * addresses is reloaded regardless. Read each time (it's cheap) so tests
  * can change it.
  */
@@ -190,7 +190,7 @@ export interface PagePathsSnapshot {
   pending(): Promise<void> | undefined;
 }
 
-/** What started a load: no list yet, an address not in the list, or the 300 s refresh. */
+/** What started a load: no list yet, an address not in the list, or the hourly refresh. */
 type LoadTrigger = "cold" | "miss" | "periodic";
 
 /**
