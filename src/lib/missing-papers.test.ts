@@ -23,13 +23,17 @@ function cell(partial: Partial<CoverageCell> & Pick<CoverageCell, "examSeriesCod
 
 test("a not_yet_recovered cell shows up in the derived rows", () => {
   const cells: CoverageCell[] = [
-    // Establishes that sisc-l1/home-economics genuinely tracks marking_scheme
-    // (a real published year), so the gap year below counts as relevant.
+    // Establishes that sisc-l1 genuinely offers home-economics (a published
+    // question paper) and tracks marking_scheme for it, so the gap year
+    // below counts as relevant.
     cell({
       examSeriesCode: "sisc-l1",
       year: 2020,
       subjectSlug: "home-economics",
-      byType: [{ type: "marking_scheme", status: "published" }],
+      byType: [
+        { type: "question_paper", status: "published" },
+        { type: "marking_scheme", status: "published" },
+      ],
     }),
     cell({
       examSeriesCode: "sisc-l1",
@@ -173,4 +177,124 @@ test("returns an empty list when there are no gaps at all", () => {
     }),
   ];
   assert.deepEqual(deriveMissingPaperRows(cells), []);
+});
+
+test("a subject with only a marking scheme at a level gives no rows", () => {
+  const cells: CoverageCell[] = [
+    // The real case: one stray Design Technology marking scheme at SISC
+    // Level 1, which does Industrial Arts instead.
+    cell({
+      examSeriesCode: "sisc-l1",
+      year: 2017,
+      subjectSlug: "design-technology",
+      byType: [
+        { type: "question_paper", status: "missing" },
+        { type: "marking_scheme", status: "published" },
+      ],
+    }),
+    cell({
+      examSeriesCode: "sisc-l1",
+      year: 2018,
+      subjectSlug: "design-technology",
+      byType: [
+        { type: "question_paper", status: "missing" },
+        { type: "marking_scheme", status: "missing" },
+      ],
+    }),
+    // Level 2 really does offer it. Its question paper must only make the
+    // subject expected at Level 2, not at Level 1 as well.
+    cell({
+      examSeriesCode: "sisc-l2-sinf6",
+      year: 2018,
+      subjectSlug: "design-technology",
+      byType: [
+        { type: "question_paper", status: "published" },
+        { type: "marking_scheme", status: "published" },
+      ],
+    }),
+  ];
+  assert.deepEqual(deriveMissingPaperRows(cells), []);
+});
+
+test("a question paper that isn't published doesn't make a subject expected", () => {
+  for (const status of ["not_yet_recovered", "verified_pending_rights"] as const) {
+    const cells: CoverageCell[] = [
+      cell({
+        examSeriesCode: "sisc-l1",
+        year: 2017,
+        subjectSlug: "design-technology",
+        byType: [{ type: "question_paper", status }],
+      }),
+      cell({
+        examSeriesCode: "sisc-l1",
+        year: 2018,
+        subjectSlug: "design-technology",
+        byType: [{ type: "question_paper", status: "missing" }],
+      }),
+    ];
+    assert.deepEqual(deriveMissingPaperRows(cells), [], status);
+  }
+});
+
+test("a missing practical/CAT paper gives no row (drawing sheets are the same type)", () => {
+  const cells: CoverageCell[] = [
+    // The practical paper is published here, so the per-level type check
+    // alone would let it through -- it's the list of allowed types that
+    // stops it. "other" stands in for any type not on that list.
+    cell({
+      examSeriesCode: "sisc-l1",
+      year: 2017,
+      subjectSlug: "industrial-arts",
+      byType: [
+        { type: "question_paper", status: "published" },
+        { type: "practical_paper", status: "published" },
+        { type: "other", status: "published" },
+      ],
+    }),
+    cell({
+      examSeriesCode: "sisc-l1",
+      year: 2018,
+      subjectSlug: "industrial-arts",
+      byType: [
+        { type: "question_paper", status: "published" },
+        { type: "practical_paper", status: "missing" },
+        { type: "other", status: "not_yet_recovered" },
+      ],
+    }),
+  ];
+  assert.deepEqual(deriveMissingPaperRows(cells), []);
+});
+
+test("a real missing question paper, marking scheme and listening paper all show, without the practical paper", () => {
+  const cells: CoverageCell[] = [
+    // The gap year comes first, so this also checks that the order of the
+    // cells doesn't matter.
+    cell({
+      examSeriesCode: "sif3-sijsc",
+      year: 2015,
+      subjectSlug: "english",
+      byType: [
+        { type: "question_paper", status: "missing" },
+        { type: "marking_scheme", status: "missing" },
+        { type: "listening_comprehension", status: "missing" },
+        { type: "practical_paper", status: "missing" },
+      ],
+    }),
+    cell({
+      examSeriesCode: "sif3-sijsc",
+      year: 2016,
+      subjectSlug: "english",
+      byType: [
+        { type: "question_paper", status: "published" },
+        { type: "marking_scheme", status: "published" },
+        { type: "listening_comprehension", status: "published" },
+        { type: "practical_paper", status: "published" },
+      ],
+    }),
+  ];
+
+  const rows = deriveMissingPaperRows(cells);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].year, 2015);
+  assert.deepEqual(rows[0].missingArtifactTypes, ["question_paper", "marking_scheme", "listening_comprehension"]);
 });
