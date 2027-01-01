@@ -530,6 +530,7 @@ trees rather than one nested hierarchy under `/exams`:
 /browse/sisc-l1
 /browse/sisc-l1/2018
 /browse/sisc-l1/2018/mathematics
+/browse/sisc-l1/subjects/mathematics
 /exams/sisc-l1/2018/mathematics/paper-1
 /exams/sisc-l1/2018/mathematics/marking-scheme
 ```

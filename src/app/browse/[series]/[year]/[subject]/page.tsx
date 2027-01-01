@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getExamContentAvailability, listExamSeries, listSubjects, searchPublicArtifacts } from "@/lib/db/queries";
+import { getExamContentAvailability, listExamSeries, listSubjectArtifacts, listSubjects } from "@/lib/db/queries";
 import { BrowseSidebar } from "@/components/BrowseSidebar";
 import { artifactListLabel } from "@/lib/artifact-naming";
 import { Badge } from "@/components/Badge";
 import { listBrowseYears } from "@/lib/browse-years";
 import { seriesDisplayLabel, statusLabel, statusTone } from "@/lib/format";
-import { paperPath } from "@/lib/page-links";
+import { paperPath, subjectAllYearsPath } from "@/lib/page-links";
 
 interface SubjectPageProps {
   params: Promise<{ series: string; year: string; subject: string }>;
@@ -29,6 +29,17 @@ async function loadContext(seriesCode: string, yearParam: string, subjectSlug: s
   return { examSeries, series, years, year, subject };
 }
 
+/**
+ * This year's papers, picked out of the subject's papers from every year:
+ * the same single query either way, and the full list also says whether the
+ * subject has an all-years page to link to (it does if there's any paper in
+ * it), even when this year has none.
+ */
+async function loadPapers(seriesCode: string, year: number, subjectSlug: string) {
+  const allYears = await listSubjectArtifacts(seriesCode, subjectSlug);
+  return { papers: allYears.filter((p) => p.year === year), hasAllYearsPage: allYears.length > 0 };
+}
+
 export async function generateMetadata({ params }: SubjectPageProps): Promise<Metadata> {
   const { series: seriesCode, year, subject: subjectSlug } = await params;
   const context = await loadContext(seriesCode, year, subjectSlug);
@@ -38,7 +49,7 @@ export async function generateMetadata({ params }: SubjectPageProps): Promise<Me
   // paper with a file -- nothing yet, or only "not yet recovered"
   // placeholders -- is a thin page: kept out of search results (and out of
   // the sitemap), links still followed.
-  const papers = await searchPublicArtifacts({ series: seriesCode, year: String(context.year), subject: subjectSlug });
+  const { papers } = await loadPapers(seriesCode, context.year, subjectSlug);
   return {
     title: `${context.subject.canonicalName} ${context.year} — ${label}`,
     description: `${context.subject.canonicalName} past exam papers for ${label} ${context.year} — Solomon Islands national exam archive.`,
@@ -72,8 +83,8 @@ export default async function SubjectPage({ params }: SubjectPageProps) {
 
   // These two don't depend on each other, so we fetch them both at once
   // instead of one after another.
-  const [papers, availability] = await Promise.all([
-    searchPublicArtifacts({ series: seriesCode, year: String(year), subject: subjectSlug }),
+  const [{ papers, hasAllYearsPage }, availability] = await Promise.all([
+    loadPapers(seriesCode, year, subjectSlug),
     getExamContentAvailability(),
   ]);
 
@@ -118,6 +129,21 @@ export default async function SubjectPage({ params }: SubjectPageProps) {
                 </li>
               );
             })}
+          </ul>
+        )}
+
+        {hasAllYearsPage && (
+          <ul className="list-rows list-rows--tiles" style={{ marginTop: "1.25rem" }}>
+            <li>
+              <Link href={subjectAllYearsPath(seriesCode, subjectSlug)} className="list-row" prefetch={false}>
+                <span className="list-row__label">
+                  All years of {seriesDisplayLabel(series.code)} {subject.canonicalName}
+                </span>
+                <span className="list-row__chevron" aria-hidden="true">
+                  ›
+                </span>
+              </Link>
+            </li>
           </ul>
         )}
       </div>

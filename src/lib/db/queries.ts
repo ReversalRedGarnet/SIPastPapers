@@ -645,6 +645,28 @@ export const listPublicSubjectsForInstance = cache(async (
   return rows.map((r) => ({ slug: r.slug, name: r.name, count: Number(r.count) }));
 });
 
+/**
+ * Lists the subjects with at least one paper a student can open, in any
+ * year, for one exam level -- the "By subject" list on its browse page,
+ * which links to each subject's all-years page. `count` is how many papers
+ * can be opened. PUBLICLY_VISIBLE decides what may be seen at all, as
+ * everywhere; OPENABLE then leaves out "not yet recovered" placeholders.
+ */
+export const listOpenableSubjectsForSeries = cache(async (seriesCode: string): Promise<SubjectWithCount[]> => {
+  const rows = await query<{ slug: string; name: string; count: string }>(
+    `select ${SUBJECT_SLUG} as slug, s.canonical_name as name, count(*) as count
+     from artifacts a
+     join exam_instances ei on ei.id = a.exam_instance_id
+     join exam_series es on es.id = ei.exam_series_id
+     join subjects s on s.id = a.subject_id
+     where es.code = $1 and ${PUBLICLY_VISIBLE} and ${OPENABLE}
+     group by s.id
+     order by s.canonical_name`,
+    [seriesCode]
+  );
+  return rows.map((r) => ({ slug: r.slug, name: r.name, count: Number(r.count) }));
+});
+
 export interface DownloadableYearFile {
   fileId: string;
   storageKey: string;
@@ -751,7 +773,8 @@ export const getPublicArtifactBySlug = cache(async (
  * (OPENABLE). Used on a paper's detail page to build the "previous /
  * next" links (openable papers only -- see src/lib/paper-pager.ts) and the
  * "other years for this subject" list, all from one query rather than
- * checking each neighbouring year separately.
+ * checking each neighbouring year separately -- and for a subject's
+ * all-years page, and the browse page for one of its years.
  */
 export const listSubjectArtifacts = cache(async (
   seriesCode: string,

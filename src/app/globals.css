@@ -689,6 +689,25 @@ button.button--gradient,
   }
 }
 
+/* A subject's all-years page: a paper and its marking scheme share one
+   line, side by side where there's room and one under the other where
+   there isn't (phones). */
+.paper-pair > .list-row + .list-row {
+  border-top: 1px solid var(--color-border);
+}
+
+@container (min-width: 36rem) {
+  .paper-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .paper-pair > .list-row + .list-row {
+    border-top: none;
+    border-left: 1px solid var(--color-border);
+  }
+}
+
 /* Browse: sidebar + content two-pane layout ------------------------------- */
 
 .browse-layout {

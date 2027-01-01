@@ -10,13 +10,13 @@ const SERIES: ExamSeries[] = [
   { id: "2", code: "sif3-sijsc", name: "SIF3 / SIJSC", description: null },
 ];
 
-function record(year: number, slug: string, withFile: boolean): PublicExamRecord {
+function record(year: number, slug: string, withFile: boolean, subjectSlug = "mathematics"): PublicExamRecord {
   return {
-    id: `${year}-${slug}`,
+    id: `${year}-${subjectSlug}-${slug}`,
     slug,
     examSeriesCode: "sisc-l1",
     examSeriesName: "SISC Level 1",
-    subjectSlug: "mathematics",
+    subjectSlug,
     subject: "Mathematics",
     year,
     artifactType: "question_paper",
@@ -41,11 +41,30 @@ test("only exam levels, years and subjects with a downloadable paper are listed"
     "",
     "/about",
     "/browse",
+    "/missing",
     "/browse/sisc-l1",
     "/browse/sisc-l1/2019",
+    "/browse/sisc-l1/subjects/mathematics",
     "/browse/sisc-l1/2019/mathematics",
     "/exams/sisc-l1/2019/mathematics/question-paper",
   ]);
+});
+
+test("a subject's all-years page is listed once, and only when it has a downloadable paper", () => {
+  const urls = buildSitemapEntries(
+    SERIES,
+    [
+      record(2019, "question-paper", true),
+      record(2019, "marking-scheme", true),
+      record(2020, "question-paper", true),
+      record(2020, "question-paper", false, "english"), // a placeholder only
+    ],
+    [2019, 2020]
+  ).map((e) => e.url.replace(SITE_URL, ""));
+  assert.deepEqual(
+    urls.filter((u) => u.includes("/subjects/")),
+    ["/browse/sisc-l1/subjects/mathematics"]
+  );
 });
 
 test("the sitemap names the www address, not the bare domain that redirects to it", () => {

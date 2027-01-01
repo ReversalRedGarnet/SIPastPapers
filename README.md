@@ -41,6 +41,10 @@ in the repository.
     published yet is shown with a "No papers yet" badge rather than
     hidden. (The full year × subject coverage matrix is a CLI-only view —
     see `coverage` under "Admin" below.)
+  - `/browse/[series]/subjects/[subject]` — every year's papers for one
+    subject at one exam level, newest first, each marking scheme beside
+    its paper (matched by year and paper number/stream only, never
+    guessed — `src/lib/subject-years.ts`).
   - `/exams/[series]/[year]/[subject]/[artifact]` — document page for a
     published paper or a "not yet recovered" placeholder; 404s if neither
     exists at that address.

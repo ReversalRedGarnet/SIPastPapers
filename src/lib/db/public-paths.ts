@@ -20,6 +20,8 @@ export interface PublicPagePaths {
   subjectSlugs: Set<string>;
   /** "series/year/subject/slug" for every paper page the public can see. */
   paperPaths: Set<string>;
+  /** "series/subject" for every level and subject with at least one of those papers: the all-years pages. */
+  seriesSubjects: Set<string>;
 }
 
 /**
@@ -62,6 +64,8 @@ function toPublicPagePaths(
     paperPaths: new Set(
       papers.map((p) => `${p.code}/${p.year}/${p.subject_slug}/${artifactSlug({ artifactType: p.type, paperNo: p.paper_no })}`)
     ),
+    // Worked out from the papers already loaded -- no query of its own.
+    seriesSubjects: new Set(papers.map((p) => `${p.code}/${p.subject_slug}`)),
   };
 }
 
@@ -89,6 +93,12 @@ export function judgePath(paths: PublicPagePaths, pathname: string): PathVerdict
     if (series === undefined) return "exists"; // /browse
     if (!paths.seriesCodes.has(series)) return "missing";
     if (year === undefined) return "exists";
+    // /browse/[series]/subjects/[subject], a subject's all-years page: the
+    // word "subjects" sits where a year would. By itself, with no subject
+    // after it, it isn't a page.
+    if (year === "subjects") {
+      return subject !== undefined && paths.seriesSubjects.has(`${series}/${subject}`) ? "exists" : "missing";
+    }
     if (!yearOk()) return "missing";
     if (subject === undefined) return "exists";
     return paths.subjectSlugs.has(subject) ? "exists" : "missing";

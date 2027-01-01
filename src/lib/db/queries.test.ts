@@ -26,7 +26,7 @@ import { artifactSlug } from "@/lib/artifact-naming";
 import { listBrowseYears } from "@/lib/browse-years";
 import { SITE_URL } from "@/lib/site";
 import { buildSitemapEntries } from "@/lib/sitemap-entries";
-import { browseSubjectPath, paperPath } from "@/lib/page-links";
+import { browseSubjectPath, paperPath, subjectAllYearsPath } from "@/lib/page-links";
 import { deriveMissingPaperRows } from "@/lib/missing-papers";
 import { adjacentOpenablePapers } from "@/lib/paper-pager";
 import { PUBLICLY_VISIBLE } from "./visibility";
@@ -1195,7 +1195,12 @@ test("a subject with no code still gets working page links: none has a null, und
     assert.ok(bySlug, "the paper's page is found under the subject's id");
     records.push(bySlug.record, ...bySlug.related);
     const links = [
-      ...records.flatMap((r) => [paperPath(r), browseSubjectPath(r.examSeriesCode, r.year, r.subjectSlug)]),
+      ...records.flatMap((r) => [
+        paperPath(r),
+        browseSubjectPath(r.examSeriesCode, r.year, r.subjectSlug),
+        subjectAllYearsPath(r.examSeriesCode, r.subjectSlug),
+      ]),
+      ...(await queries.listOpenableSubjectsForSeries(series)).map((s) => subjectAllYearsPath(series, s.slug)),
       ...(await queries.listPublicSubjectsForInstance(series, year)).map((s) => browseSubjectPath(series, year, s.slug)),
       ...buildSitemapEntries(await queries.listExamSeries(), records, listBrowseYears())
         .map((e) => e.url.slice(SITE_URL.length))
@@ -1223,6 +1228,7 @@ test("the subject-slug rule changed no existing public address: every subject wi
   const subjectPart = (line: string) => line.split(" ")[1].split("/")[4];
   const current = (prefix: string, parts: number) =>
     now
+      .filter((l) => !l.includes("/subjects/")) // the all-years pages, which the old rule never had
       .filter((l) => l.startsWith(`link ${prefix}`) && l.split(" ")[1].split("/").length === parts)
       .filter((l) => !codeless.has(subjectPart(l)))
       .map((l) => l.slice("link ".length));
@@ -1510,3 +1516,42 @@ test("published year ranges: openable papers set each level's range; placeholder
   assert.equal(left.n, 0, "the test levels should be rolled back");
 });
 
+test("the By subject list has only subjects with an openable paper at that level, and the proxy knows their all-years pages", async () => {
+  await withRolledBackTransaction(async () => {
+    const level = await insertTestSeries();
+    const otherLevel = await insertTestSeries();
+    const open = await insertTestSubject();
+    const placeholderOnly = await insertTestSubject();
+    const unpublished = await insertTestSubject();
+    const elsewhere = await insertTestSubject();
+
+    // Two openable papers; the placeholder beside them isn't counted.
+    await publishLevelPaper(level.code, open.slug, 2091);
+    await publishLevelPaper(level.code, open.slug, 2094);
+    await insertLevelPlaceholder(level.id, open.id, 2092);
+    await insertLevelPlaceholder(level.id, placeholderOnly.id, 2092);
+    await publishLevelPaper(level.code, unpublished.slug, 2093, false);
+    await publishLevelPaper(otherLevel.code, elsewhere.slug, 2093);
+
+    const subjects = await queries.listOpenableSubjectsForSeries(level.code);
+    assert.deepEqual(subjects.map((s) => ({ slug: s.slug, count: s.count })), [{ slug: open.slug, count: 2 }]);
+
+    const paths = await loadPublicPagePaths();
+    const verdict = (slug: string) => judgePath(paths, subjectAllYearsPath(level.code, slug));
+    assert.equal(verdict(open.slug), "exists");
+    // A placeholder is public, and its own page links to its all-years page.
+    assert.equal(verdict(placeholderOnly.slug), "exists");
+    assert.equal(verdict(unpublished.slug), "missing", "an unpublished paper doesn't make a page");
+    assert.equal(verdict(elsewhere.slug), "missing", "nor does a paper at another level");
+
+    // Rights withdrawn after publishing: gone from the list, the page's
+    // papers and the proxy alike.
+    await query(
+      `update rights_records set rights_status = 'denied'
+       where artifact_id in (select id from artifacts where subject_id = $1)`,
+      [open.id]
+    );
+    assert.deepEqual(await queries.listOpenableSubjectsForSeries(level.code), []);
+    assert.ok((await queries.listSubjectArtifacts(level.code, open.slug)).every((p) => !p.openable && !p.file));
+  });
+});
