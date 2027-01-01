@@ -95,6 +95,17 @@ export function artifactListLabel(type: ArtifactType, paperNo: string | null): s
   return artifactTypeLabel(type);
 }
 
+/**
+ * {@link artifactListLabel}, but with the paper number or stream always
+ * included, e.g. "Marking scheme (CAT Paper)". For a subject's all-years
+ * page, where two marking schemes under one year must not look the same.
+ */
+export function artifactVariantListLabel(type: ArtifactType, paperNo: string | null): string {
+  const variant = paperVariantLabel(paperNo);
+  if (type === "question_paper" || !variant) return artifactListLabel(type, paperNo);
+  return `${artifactTypeLabel(type)} (${variant})`;
+}
+
 // `(type, slug) => [slug, type as ArtifactType]` is an "arrow function" --
 // a shorter way to write a small, throwaway function, commonly passed
 // into methods like `.map()` below. `Object.entries(obj)` turns a lookup

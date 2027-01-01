@@ -7,8 +7,8 @@
  *   - /browse/... and /exams/... go through src/proxy.ts.
  *
  * Every <Link> in src whose address is written out (a string, a template
- * like `/browse/${code}`, or paperPath()/browseSubjectPath()) is checked
- * for prefetch={false}. Links whose address is a variable (e.g. the
+ * like `/browse/${code}`, or paperPath(), browseSubjectPath() or
+ * subjectAllYearsPath()) is checked for prefetch={false}. Links whose address is a variable (e.g. the
  * /results page's own previous/next links) aren't checked here.
  */
 import { test } from "node:test";
@@ -32,6 +32,7 @@ function addressOf(expr: ts.Expression): string | undefined {
   if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression)) {
     if (expr.expression.text === "paperPath") return "/exams/";
     if (expr.expression.text === "browseSubjectPath") return "/browse/";
+    if (expr.expression.text === "subjectAllYearsPath") return "/browse/";
   }
   return undefined;
 }

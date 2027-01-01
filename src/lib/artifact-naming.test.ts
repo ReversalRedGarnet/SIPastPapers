@@ -1,6 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contentDispositionHeader } from "./artifact-naming";
+import { artifactVariantListLabel, contentDispositionHeader } from "./artifact-naming";
+
+test("artifactVariantListLabel tells apart papers of one type that differ only by number or stream", () => {
+  assert.equal(artifactVariantListLabel("question_paper", null), "Examination Booklet");
+  assert.equal(artifactVariantListLabel("question_paper", "1"), "Examination Booklet 1");
+  assert.equal(artifactVariantListLabel("question_paper", "woodmetal"), "Examination Booklet (Wood/Metal)");
+  assert.equal(artifactVariantListLabel("marking_scheme", null), "Marking scheme");
+  assert.equal(artifactVariantListLabel("marking_scheme", "1"), "Marking scheme (Paper 1)");
+  assert.equal(artifactVariantListLabel("marking_scheme", "cat"), "Marking scheme (CAT Paper)");
+  assert.equal(artifactVariantListLabel("marking_scheme", "foodclothing"), "Marking scheme (Food & Nutrition)");
+  assert.equal(artifactVariantListLabel("practical_paper", "drawingsheet"), "Practical/CAT paper (Drawing Sheet)");
+});
 
 test("contentDispositionHeader gives an ASCII filename plus the exact UTF-8 filename*", () => {
   assert.equal(

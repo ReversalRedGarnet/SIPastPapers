@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getExamContentAvailability, listExamSeries } from "@/lib/db/queries";
+import { getExamContentAvailability, listExamSeries, listOpenableSubjectsForSeries } from "@/lib/db/queries";
 import { BrowseSidebar } from "@/components/BrowseSidebar";
 import { Badge } from "@/components/Badge";
 import { emptyYearsForSeries, listBrowseYears, seriesIsEmpty } from "@/lib/browse-years";
 import { seriesDisplayLabel } from "@/lib/format";
+import { subjectAllYearsPath } from "@/lib/page-links";
 
 // "Route parameters" (`params`, different from `searchParams` -- see
 // src/app/results/page.tsx) are the changeable segments of the address
@@ -77,7 +78,10 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
   if (!series) notFound();
 
   const years = listBrowseYears();
-  const availability = await getExamContentAvailability();
+  const [availability, subjects] = await Promise.all([
+    getExamContentAvailability(),
+    listOpenableSubjectsForSeries(seriesCode),
+  ]);
   const isEmpty = seriesIsEmpty(seriesCode, availability);
   const emptyYears = isEmpty ? new Set<number>() : emptyYearsForSeries(seriesCode, years, availability);
 
@@ -97,7 +101,9 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
 
         <h1>{seriesDisplayLabel(series.code)}</h1>
         <p className="lede" style={{ marginBottom: "1.25rem" }}>
-          Select a year to view available subjects.
+          {subjects.length > 0
+            ? "Select a subject to see all its years together, or a year to see its subjects."
+            : "Select a year to view available subjects."}
         </p>
 
         {isEmpty && (
@@ -105,6 +111,28 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
             No papers have been published for this exam level yet. Years are
             listed below so you can check back as they&apos;re added.
           </p>
+        )}
+
+        {subjects.length > 0 && (
+          <>
+            <h2>By subject</h2>
+            <ul className="list-rows list-rows--tiles">
+              {subjects.map((subject) => (
+                <li key={subject.slug}>
+                  <Link href={subjectAllYearsPath(seriesCode, subject.slug)} className="list-row" prefetch={false}>
+                    <span className="list-row__label">{subject.name}</span>
+                    <span className="list-row__meta">
+                      {subject.count} {subject.count === 1 ? "paper" : "papers"}
+                    </span>
+                    <span className="list-row__chevron" aria-hidden="true">
+                      ›
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <h2>By year</h2>
+          </>
         )}
 
         <ul className="list-rows list-rows--tiles">

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
-import { browseSubjectPath, paperPath } from "@/lib/page-links";
+import { browseSubjectPath, paperPath, subjectAllYearsPath } from "@/lib/page-links";
 import type { ExamSeries, PublicExamRecord } from "@/types/domain";
 
 /**
@@ -27,6 +27,7 @@ export function buildSitemapEntries(
     { url: SITE_URL, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/browse`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${SITE_URL}/missing`, changeFrequency: "weekly", priority: 0.5 },
   ];
 
   // Exam levels and years only when they have at least one downloadable
@@ -40,6 +41,14 @@ export function buildSitemapEntries(
       if (!yearsWithFiles.has(`${series.code}/${year}`)) continue;
       entries.push({ url: `${SITE_URL}/browse/${series.code}/${year}`, changeFrequency: "weekly", priority: 0.7 });
     }
+  }
+
+  // Each subject's all-years page, for every level where it has a paper
+  // with a file. A `Set` keeps each address once, however many papers
+  // share it.
+  const allYearsPaths = new Set(withFiles.map((r) => subjectAllYearsPath(r.examSeriesCode, r.subjectSlug)));
+  for (const path of allYearsPaths) {
+    entries.push({ url: `${SITE_URL}${path}`, changeFrequency: "weekly", priority: 0.7 });
   }
 
   // We also include subject pages (even though nothing above strictly

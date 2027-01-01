@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { getPublicArtifactBySlug, listSubjectArtifacts } from "@/lib/db/queries";
 import { artifactListLabel } from "@/lib/artifact-naming";
 import { formatBytes, seriesDisplayLabel } from "@/lib/format";
-import { browseSubjectPath, paperPath } from "@/lib/page-links";
+import { browseSubjectPath, paperPath, subjectAllYearsPath } from "@/lib/page-links";
 import { adjacentOpenablePapers } from "@/lib/paper-pager";
 import { ATTACHMENT_REQUEST, CONTACT_EMAIL, SITE_NAME, SITE_URL } from "@/lib/site";
 import { PdfPreview } from "@/components/PdfPreview";
@@ -270,25 +270,35 @@ export default async function DocumentPage({ params }: DocumentPageProps) {
 
       {/* Side by side as the width allows (see .paper-extras in globals.css). */}
       <div className="paper-extras">
-        {otherYears.length > 0 && (
-          <div>
-            <h2>More papers in this subject</h2>
-            <ul className="list-rows list-rows--tiles">
-              {otherYears.map((y) => (
-                <li key={y}>
-                  <Link prefetch={false} href={browseSubjectPath(record.examSeriesCode, y, record.subjectSlug)} className="list-row">
-                    <span className="list-row__label">
-                      {record.subject} {y}
-                    </span>
-                    <span className="list-row__chevron" aria-hidden="true">
-                      ›
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <div>
+          <h2>More papers in this subject</h2>
+          <ul className="list-rows list-rows--tiles">
+            {/* Always there: this paper itself is on the all-years page, so
+                that page exists even when no other year has a paper. */}
+            <li>
+              <Link prefetch={false} href={subjectAllYearsPath(record.examSeriesCode, record.subjectSlug)} className="list-row">
+                <span className="list-row__label">
+                  All years of {seriesLabel} {record.subject}
+                </span>
+                <span className="list-row__chevron" aria-hidden="true">
+                  ›
+                </span>
+              </Link>
+            </li>
+            {otherYears.map((y) => (
+              <li key={y}>
+                <Link prefetch={false} href={browseSubjectPath(record.examSeriesCode, y, record.subjectSlug)} className="list-row">
+                  <span className="list-row__label">
+                    {record.subject} {y}
+                  </span>
+                  <span className="list-row__chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         {related.length > 0 && (
           <div>

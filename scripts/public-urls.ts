@@ -6,7 +6,7 @@
  *   npx tsx scripts/public-urls.ts > urls.txt
  *
  * Each line is "sitemap <path>" or "link <path>": the browse pages, every
- * subject a year page lists, and every paper page with the links on it
+ * subject a year page lists, every subject's all-years page, and every paper page with the links on it
  * (breadcrumb, other years, previous/next, related). The addresses are
  * built from the query results with plain templates, so the same script
  * run on two versions of the code shows whether any address changed:
@@ -54,6 +54,7 @@ export async function collectPublicUrls(queries: Queries): Promise<string[]> {
     const key = `${r.examSeriesCode}/${r.subjectSlug}`;
     if (subjectsSeen.has(key)) continue;
     subjectsSeen.add(key);
+    urls.add(`link /browse/${r.examSeriesCode}/subjects/${r.subjectSlug}`);
     // What a paper page lists for its subject: other years, previous/next.
     for (const other of await queries.listSubjectArtifacts(r.examSeriesCode, r.subjectSlug)) addPaper(other);
   }

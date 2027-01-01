@@ -19,6 +19,7 @@ const PATHS: PublicPagePaths = {
   years: new Set([2016]),
   subjectSlugs: new Set(["mathematics"]),
   paperPaths: new Set(["sisc-l1/2016/mathematics/paper-1"]),
+  seriesSubjects: new Set(["sisc-l1/mathematics"]),
 };
 const REAL_PAPER = "/exams/sisc-l1/2016/mathematics/paper-1";
 const MADE_UP = ["/exams/sisc-l1/2016/mathematics/made-up", "/browse/sisc-l1/2016/made-up", "/browse/nope"];

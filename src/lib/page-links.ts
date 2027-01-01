@@ -10,6 +10,11 @@ export function browseSubjectPath(examSeriesCode: string, year: number, subjectS
   return `/browse/${examSeriesCode}/${year}/${subjectSlug}`;
 }
 
+/** A subject's all-years page, e.g. "/browse/sisc-l1/subjects/mathematics". */
+export function subjectAllYearsPath(examSeriesCode: string, subjectSlug: string): string {
+  return `/browse/${examSeriesCode}/subjects/${subjectSlug}`;
+}
+
 /** A paper's page, e.g. "/exams/sisc-l1/2019/mathematics/paper-1". */
 export function paperPath(paper: { examSeriesCode: string; year: number; subjectSlug: string; slug: string }): string {
   return `/exams/${paper.examSeriesCode}/${paper.year}/${paper.subjectSlug}/${paper.slug}`;

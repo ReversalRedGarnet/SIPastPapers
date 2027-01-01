@@ -14,6 +14,7 @@ const PATHS: PublicPagePaths = {
   years: new Set([2015, 2016, 2025]),
   subjectSlugs: new Set(["mathematics", "english"]),
   paperPaths: new Set(["sisc-l1/2016/mathematics/paper-1", "sisc-l1/2016/mathematics/marking-scheme"]),
+  seriesSubjects: new Set(["sisc-l1/mathematics"]),
 };
 
 test("real browse and paper addresses exist", () => {
@@ -43,6 +44,25 @@ test("made-up browse and paper addresses are missing", () => {
   ]) {
     assert.equal(judgePath(PATHS, p), "missing", p);
   }
+});
+
+test("a subject's all-years page exists only for a level and subject with a public paper", () => {
+  for (const p of ["/browse/sisc-l1/subjects/mathematics", "/browse/sisc-l1/subjects/mathematics/"]) {
+    assert.equal(judgePath(PATHS, p), "exists", p);
+  }
+  for (const p of [
+    "/browse/sisc-l1/subjects/english", // a real level and subject, but no papers
+    "/browse/sif3-sijsc/subjects/mathematics", // papers at another level only
+    "/browse/sisc-l1/subjects/made-up-subject",
+    "/browse/nope/subjects/mathematics",
+    "/browse/sisc-l1/subjects", // no subject
+    "/browse/sisc-l1/Subjects/mathematics",
+    "/browse/sisc-l1/subject/mathematics",
+    "/browse/sisc-l1/subjects/%E0%A4%A", // broken %-encoding
+  ]) {
+    assert.equal(judgePath(PATHS, p), "missing", p);
+  }
+  assert.equal(judgePath(PATHS, "/browse/sisc-l1/subjects/mathematics/extra"), "unchecked");
 });
 
 test("addresses that aren't browse or paper pages are left to Next.js", () => {
