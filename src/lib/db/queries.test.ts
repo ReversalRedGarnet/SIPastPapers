@@ -921,7 +921,7 @@ test("search results have a stable order within a year and subject, so pages nev
   });
 });
 
-test("the proxy finds a freshly published paper on its first request, without waiting for the 5-minute refresh", async () => {
+test("the proxy finds a freshly published paper on its first request, without waiting for the hourly refresh", async () => {
   await withRolledBackTransaction(async () => {
     // Generous waits: this is a test database, possibly slow to answer.
     const snapshot = createPagePathsSnapshot(loadPublicPagePaths, { firstLoadWaitMs: 120_000, missReloadWaitMs: 120_000 });

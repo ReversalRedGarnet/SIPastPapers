@@ -76,12 +76,12 @@ test("percent-encoded segments are compared decoded", () => {
   assert.equal(judgePath(paths, "/exams/sisc-l1/2016/mathematics/paper-a%20b"), "exists");
 });
 
-test("the refresh interval (default 300 s) and the minimum gap between reloads (default 30 s) can be set from the environment", () => {
+test("the refresh interval (default 3600 s) and the minimum gap between reloads (default 30 s) can be set from the environment", () => {
   const names = ["PAGE_PATHS_REFRESH_SECONDS", "PAGE_PATHS_MIN_RELOAD_SECONDS"] as const;
   const saved = names.map((name) => process.env[name]);
   try {
     for (const name of names) delete process.env[name];
-    assert.equal(refreshAfterMs(), 300_000);
+    assert.equal(refreshAfterMs(), 3_600_000);
     assert.equal(minReloadGapMs(), 30_000);
     process.env.PAGE_PATHS_REFRESH_SECONDS = "60";
     process.env.PAGE_PATHS_MIN_RELOAD_SECONDS = "10";
@@ -89,7 +89,7 @@ test("the refresh interval (default 300 s) and the minimum gap between reloads (
     assert.equal(minReloadGapMs(), 10_000);
     process.env.PAGE_PATHS_REFRESH_SECONDS = "soon";
     process.env.PAGE_PATHS_MIN_RELOAD_SECONDS = "-5";
-    assert.equal(refreshAfterMs(), 300_000, "an invalid value falls back to the default");
+    assert.equal(refreshAfterMs(), 3_600_000, "an invalid value falls back to the default");
     assert.equal(minReloadGapMs(), 30_000, "an invalid value falls back to the default");
   } finally {
     names.forEach((name, i) => {
@@ -102,7 +102,7 @@ test("the refresh interval (default 300 s) and the minimum gap between reloads (
 // --- the snapshot: when the list is reloaded ---------------------------------
 //
 // `now` is passed in explicitly, in milliseconds, so no test waits for real.
-// These use the default 300 s refresh and 30 s minimum gap.
+// These use the default 3600 s refresh and 30 s minimum gap.
 
 const SECOND = 1000;
 const OLD_PAPER = "/exams/sisc-l1/2016/mathematics/paper-1";
@@ -121,7 +121,7 @@ function loader(...paperPathLists: string[][]) {
   return { load, counter };
 }
 
-test("a paper published after the list was loaded is found on its first request -- no 5-minute wait", async () => {
+test("a paper published after the list was loaded is found on its first request -- no wait for the hourly refresh", async () => {
   const { load, counter } = loader(BEFORE, AFTER_PUBLISHING);
   const snapshot = createPagePathsSnapshot(load);
   assert.equal(await snapshot.judge(OLD_PAPER, 0), "exists");
@@ -133,7 +133,7 @@ test("a paper published after the list was loaded is found on its first request 
   assert.equal(counter.calls, 2);
 });
 
-test("within 30 s of the last reload, a paper not in the list waits for the gap -- at most 30 s, never 5 minutes", async () => {
+test("within 30 s of the last reload, a paper not in the list waits for the gap -- at most 30 s, never an hour", async () => {
   const { load, counter } = loader(BEFORE, AFTER_PUBLISHING);
   const snapshot = createPagePathsSnapshot(load);
   await snapshot.judge("/browse", 0);
@@ -166,19 +166,19 @@ test("made-up addresses can't force more than one reload per 30 s, however many 
   assert.equal(counter.calls, 2, "and none again until 30 s after that one");
 });
 
-test("the 300 s refresh still runs as a fallback: a withdrawn paper drops out of the list", async () => {
+test("the hourly refresh still runs as a fallback: a withdrawn paper drops out of the list", async () => {
   const { load, counter } = loader(AFTER_PUBLISHING, BEFORE);
   const snapshot = createPagePathsSnapshot(load);
   assert.equal(await snapshot.judge(NEW_PAPER, 0), "exists");
 
-  assert.equal(await snapshot.judge(NEW_PAPER, 299 * SECOND), "exists");
-  assert.equal(counter.calls, 1, "no refresh before 300 s");
+  assert.equal(await snapshot.judge(NEW_PAPER, 3599 * SECOND), "exists");
+  assert.equal(counter.calls, 1, "no refresh before 3600 s");
 
-  // Past 300 s: answered from the current list while it reloads in the background.
-  assert.equal(await snapshot.judge(NEW_PAPER, 301 * SECOND), "exists");
+  // Past 3600 s: answered from the current list while it reloads in the background.
+  assert.equal(await snapshot.judge(NEW_PAPER, 3601 * SECOND), "exists");
   assert.equal(counter.calls, 2);
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(await snapshot.judge(NEW_PAPER, 302 * SECOND), "missing");
+  assert.equal(await snapshot.judge(NEW_PAPER, 3602 * SECOND), "missing");
 });
 
 test("judging a prefetch from memory never loads the list", async () => {
@@ -189,7 +189,7 @@ test("judging a prefetch from memory never loads the list", async () => {
 
   await snapshot.judge("/browse", 0);
   assert.equal(snapshot.judgeFromMemory(NEW_PAPER, 60 * SECOND), "missing");
-  assert.equal(snapshot.judgeFromMemory(OLD_PAPER, 400 * SECOND), "exists");
+  assert.equal(snapshot.judgeFromMemory(OLD_PAPER, 3700 * SECOND), "exists");
   assert.equal(counter.calls, 1, "not even when the list is due a refresh");
 });
 
@@ -223,10 +223,10 @@ test("each load writes one log line: whether it worked, how long it took, what s
   await snapshot.judge(NEW_PAPER, 60 * SECOND); // not in the list
   fail = true;
   await snapshot.judge(NEW_PAPER, 120 * SECOND); // not in the list, and the load fails
-  await snapshot.judge(OLD_PAPER, 400 * SECOND); // due the 300 s refresh, fails again
+  await snapshot.judge(OLD_PAPER, 3700 * SECOND); // due the hourly refresh, fails again
   await snapshot.pending();
   fail = false;
-  await snapshot.judge(NEW_PAPER, 500 * SECOND); // the list (from 60 s) is due its refresh again
+  await snapshot.judge(NEW_PAPER, 3800 * SECOND); // the list (from 60 s) is due its refresh again
 
   assert.deepEqual(
     lines.map(({ evt, ok, attempt, trigger, region }) => ({ evt, ok, attempt, trigger, region })),

@@ -12,11 +12,12 @@ import { INDEPENDENT_SITE_NOTE, pastPapersOnlyNote } from "@/lib/site";
 
 // The list of papers only changes when the operator publishes or
 // unpublishes something using the command-line tool — it doesn't change
-// continuously. So we cache this page for 5 minutes at a time. That means
+// continuously. So we cache this page for an hour at a time. That means
 // most visitors get a fast, cached version of the page instead of a fresh
-// database read every time, at the cost of the page possibly being up to
-// 5 minutes out of date right after something new gets published.
-export const revalidate = 300;
+// database read every time (and the database gets to sleep in between), at
+// the cost of the page possibly being about an hour out of date right
+// after something gets published or unpublished.
+export const revalidate = 3600;
 
 // This whole file describes the homepage. Because the function is
 // `export default`, Next.js automatically treats it as "the page that

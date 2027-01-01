@@ -769,7 +769,7 @@ The project owner should control the GitHub organization/repository, primary dom
   isn't in it, at most once per `PAGE_PATHS_MIN_RELOAD_SECONDS` (default
   30, so a bot can't force a query per request and a new paper is
   reachable within 30 s), and every `PAGE_PATHS_REFRESH_SECONDS` (default
-  300) as a fallback. If the list can't be loaded, requests go through and
+  3600) as a fallback. If the list can't be loaded, requests go through and
   the page answers its own 404 (now a real 404 status: the paper page no
   longer streams a loading screen first). The proxy runs on every
   browse/paper request, prefetches included, so no header skips the check;
