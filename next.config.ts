@@ -27,6 +27,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Upgrade policy `next upgrade --agent` uses for future upgrade reminders.
+  experimental: {
+    agentUpgrade: "security",
+  },
   async headers() {
     return [
       {
