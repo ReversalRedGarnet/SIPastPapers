@@ -89,6 +89,11 @@ export default async function SubjectAllYearsPage({ params }: SubjectAllYearsPag
       <BrowseSidebar examSeries={examSeries} activeSeriesCode={seriesCode} availability={availability} />
 
       <div className="browse-content">
+        <nav aria-label="Breadcrumb" className="breadcrumb">
+          <Link prefetch={false} href="/browse">Browse</Link> ›{" "}
+          <Link prefetch={false} href={`/browse/${seriesCode}`}>{seriesDisplayLabel(seriesCode)}</Link> › {papers[0].subject}
+        </nav>
+
         <h1>
           {seriesDisplayLabel(seriesCode)} {papers[0].subject}
         </h1>

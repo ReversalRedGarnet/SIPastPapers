@@ -101,19 +101,74 @@ test("a CAT scheme with no CAT paper is listed by itself, not beside the questio
   );
 });
 
-test("no guessing: a scheme without a number isn't matched to Paper 1, nor a numbered one to a paper without", () => {
+test("fallback: a year's only question paper and only scheme go together when the scheme has no number", () => {
+  assert.deepEqual(lines([paper(2023, "marking_scheme"), paper(2023, "question_paper", "1")]), {
+    2023: ["question_paper:1 + marking_scheme:none"],
+  });
+  // Other types, and other years' papers, make no difference.
   assert.deepEqual(
     lines([
+      paper(2023, "listening_comprehension", "1"),
       paper(2023, "marking_scheme"),
       paper(2023, "question_paper", "1"),
-      paper(2022, "marking_scheme", "1"),
-      paper(2022, "question_paper"),
+      paper(2022, "question_paper", "2"),
     ]),
-    { 2023: ["question_paper:1", "marking_scheme:none"], 2022: ["question_paper:none", "marking_scheme:1"] }
+    { 2023: ["question_paper:1 + marking_scheme:none", "listening_comprehension:1"], 2022: ["question_paper:2"] }
   );
 });
 
-test("no guessing: when two papers or two schemes share a number, none is matched", () => {
+test("no fallback with two question papers: the scheme may be for either, or both", () => {
+  assert.deepEqual(
+    lines([paper(2023, "marking_scheme"), paper(2023, "question_paper", "1"), paper(2023, "question_paper", "2")]),
+    { 2023: ["question_paper:1", "question_paper:2", "marking_scheme:none"] }
+  );
+});
+
+test("no fallback for a scheme with a different number or stream", () => {
+  assert.deepEqual(
+    lines([
+      paper(2023, "marking_scheme", "2"),
+      paper(2023, "question_paper", "1"),
+      paper(2022, "marking_scheme", "1"),
+      paper(2022, "question_paper"),
+      paper(2021, "marking_scheme", "cat"),
+      paper(2021, "question_paper", "1"),
+      paper(2020, "marking_scheme", "woodmetal"),
+      paper(2020, "question_paper", "foodclothing"),
+    ]),
+    {
+      2023: ["question_paper:1", "marking_scheme:2"],
+      2022: ["question_paper:none", "marking_scheme:1"],
+      2021: ["question_paper:1", "marking_scheme:cat"],
+      2020: ["question_paper:foodclothing", "marking_scheme:woodmetal"],
+    }
+  );
+});
+
+test("no fallback with two schemes, or with only a practical paper", () => {
+  assert.deepEqual(
+    lines([
+      paper(2023, "marking_scheme"),
+      paper(2023, "marking_scheme", "cat"),
+      paper(2023, "question_paper", "1"),
+      paper(2022, "marking_scheme"),
+      paper(2022, "practical_paper", "cat"),
+    ]),
+    {
+      2023: ["question_paper:1", "marking_scheme:none", "marking_scheme:cat"],
+      2022: ["practical_paper:cat", "marking_scheme:none"],
+    }
+  );
+});
+
+test("an exact match wins over the fallback: an unnumbered practical paper keeps its own scheme", () => {
+  assert.deepEqual(
+    lines([paper(2023, "marking_scheme"), paper(2023, "practical_paper"), paper(2023, "question_paper", "1")]),
+    { 2023: ["question_paper:1", "practical_paper:none + marking_scheme:none"] }
+  );
+});
+
+test("when two papers or two schemes share a number, none is matched", () => {
   assert.deepEqual(
     lines([paper(2021, "marking_scheme"), paper(2021, "practical_paper"), paper(2021, "question_paper")]),
     { 2021: ["question_paper:none", "practical_paper:none", "marking_scheme:none"] }

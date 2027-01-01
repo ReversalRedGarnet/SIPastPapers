@@ -11,7 +11,7 @@ import type { ArtifactType, PublicExamRecord } from "@/types/domain";
 /** The only fields the matching looks at. */
 type MatchablePaper = Pick<PublicExamRecord, "year" | "artifactType" | "paperNumber">;
 
-/** One line on the page: a paper, and its marking scheme when there's an exact match. */
+/** One line on the page: a paper, and its marking scheme when one is matched to it. */
 export interface PaperRow<T> {
   paper: T;
   markingScheme?: T;
@@ -26,7 +26,7 @@ export interface SubjectYear<T> {
 const EXAM_PAPER_TYPES: readonly ArtifactType[] = ["question_paper", "practical_paper"];
 
 // The order of the lines within a year. Marking schemes come last: the only
-// ones left to list on a line of their own are those with no exact match.
+// ones left to list on a line of their own are those with no match.
 const TYPE_ORDER: readonly ArtifactType[] = [
   "question_paper",
   "practical_paper",
@@ -41,11 +41,16 @@ const TYPE_ORDER: readonly ArtifactType[] = [
  *
  * A marking scheme goes beside a question or practical paper only when both
  * are from the same year and have exactly the same paper number or stream
- * ("1", "cat", "woodmetal", or none at all on both). Nothing is ever
- * guessed: a scheme with no number is not matched to "Paper 1", even when
- * that's the only paper that year, and if two papers (or two schemes) share
- * a number, none of them is matched. A scheme without a match gets a line
- * of its own under its year.
+ * ("1", "cat", "woodmetal", or none at all on both). If two papers (or two
+ * schemes) share a number, none of them is matched.
+ *
+ * There is one fallback, for a scheme that no paper matches exactly: when
+ * the year has exactly one question paper and exactly one marking scheme,
+ * and the scheme has no number or stream, they go together (e.g. "Paper 1"
+ * and a plain "Marking scheme"). "Not yet recovered" placeholders count as
+ * papers here, so a known second paper rules the fallback out.
+ *
+ * Any other scheme gets a line of its own under its year.
  *
  * Within a year, papers of the same type keep the order they came in.
  */
@@ -70,6 +75,20 @@ function rowsForYear<T extends MatchablePaper>(papers: T[]): PaperRow<T>[] {
     if (candidates.length === 1 && schemes.filter(sameNumber).length === 1) {
       schemeFor.set(candidates[0], scheme);
     }
+  }
+
+  // The fallback described above. `[onlyPaper]` takes the first item out of
+  // the list, which is the only one once the lengths have been checked.
+  const questionPapers = papers.filter((p) => p.artifactType === "question_paper");
+  const [onlyPaper] = questionPapers;
+  const [onlyScheme] = schemes;
+  if (
+    questionPapers.length === 1 &&
+    schemes.length === 1 &&
+    onlyScheme.paperNumber === null &&
+    !examPapers.some((p) => p.paperNumber === null) // no exact match, or a tie for one
+  ) {
+    schemeFor.set(onlyPaper, onlyScheme);
   }
 
   const matched = new Set(schemeFor.values());
