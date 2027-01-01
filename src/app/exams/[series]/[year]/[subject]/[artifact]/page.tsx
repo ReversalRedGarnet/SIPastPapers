@@ -8,6 +8,7 @@ import { formatBytes, seriesDisplayLabel } from "@/lib/format";
 import { browseSubjectPath, paperPath, subjectAllYearsPath } from "@/lib/page-links";
 import { adjacentOpenablePapers } from "@/lib/paper-pager";
 import { ATTACHMENT_REQUEST, CONTACT_EMAIL, SITE_NAME, SITE_URL } from "@/lib/site";
+import { openableCounterpart } from "@/lib/subject-years";
 import { PdfPreview } from "@/components/PdfPreview";
 import { ReportStatus } from "@/components/ReportStatus";
 import { CONTACT_MAX_LENGTH, DESCRIPTION_MAX_LENGTH, HONEYPOT_FIELD } from "@/lib/report-form";
@@ -129,6 +130,10 @@ export default async function DocumentPage({ params }: DocumentPageProps) {
   // The nearest paper on each side that can be opened -- placeholders are
   // skipped (see src/lib/paper-pager.ts).
   const { prev: prevPaper, next: nextPaper } = adjacentOpenablePapers(subjectArtifacts, record.id);
+  // This paper's marking scheme, or the paper this marking scheme is for --
+  // matched exactly as on the subject's all-years page, and only when it can
+  // be opened.
+  const counterpart = openableCounterpart(subjectArtifacts, record.id);
 
   // Reading inside-out: `.filter()` keeps only other years' papers,
   // `.map()` reduces each one down to just its year number, `new Set(...)`
@@ -189,6 +194,12 @@ export default async function DocumentPage({ params }: DocumentPageProps) {
                 <a className="button secondary" href={`/api/files/${record.file.id}`} target="_blank" rel="noreferrer">
                   Open in new tab
                 </a>
+                {counterpart?.file && (
+                  <a className="button secondary" href={`/api/files/${counterpart.file.id}`}>
+                    {counterpart.artifactType === "marking_scheme" ? "Open marking scheme" : "Open exam paper"} (
+                    {formatBytes(counterpart.file.bytes)})
+                  </a>
+                )}
               </div>
               <p className="hint">
                 It opens in your browser. To keep a copy, use your browser&apos;s download or share button.

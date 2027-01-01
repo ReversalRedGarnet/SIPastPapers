@@ -1,7 +1,7 @@
 /** Which marking scheme goes beside which paper on a subject's all-years page -- pure, no database. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupPapersByYear } from "./subject-years";
+import { groupPapersByYear, openableCounterpart } from "./subject-years";
 import type { ArtifactType } from "@/types/domain";
 
 const paper = (year: number, artifactType: ArtifactType, paperNumber: string | null = null) => ({
@@ -197,5 +197,103 @@ test("other types, such as listening, get lines of their own and never take a sc
         "marking_scheme:1",
       ],
     }
+  );
+});
+
+// --- The extra button on a paper's own page (openableCounterpart) ---
+
+/** A paper as listSubjectArtifacts gives it: an id, and whether it can be opened. */
+const listed = (id: string, p: ReturnType<typeof paper>, openable = true) => ({ id, ...p, openable });
+
+/** The id of the paper each page's extra button opens; undefined means no button. */
+const buttons = (papers: ReturnType<typeof listed>[]) =>
+  Object.fromEntries(papers.map((p) => [p.id, openableCounterpart(papers, p.id)?.id]));
+
+test("button: a paper's page opens its matching scheme, and the scheme's page opens the paper", () => {
+  assert.deepEqual(
+    buttons([
+      listed("scheme 1", paper(2019, "marking_scheme", "1")),
+      listed("scheme 2", paper(2019, "marking_scheme", "2")),
+      listed("paper 1", paper(2019, "question_paper", "1")),
+      listed("paper 2", paper(2019, "question_paper", "2")),
+      // The fallback: a year's only paper and only, unnumbered, scheme.
+      listed("2020 scheme", paper(2020, "marking_scheme")),
+      listed("2020 paper", paper(2020, "question_paper", "1")),
+    ]),
+    {
+      "paper 1": "scheme 1",
+      "scheme 1": "paper 1",
+      "paper 2": "scheme 2",
+      "scheme 2": "paper 2",
+      "2020 paper": "2020 scheme",
+      "2020 scheme": "2020 paper",
+    }
+  );
+});
+
+test("button: none when nothing matches, or when the paper isn't in the list", () => {
+  const papers = [
+    listed("paper", paper(2019, "question_paper", "1")),
+    listed("other number", paper(2019, "marking_scheme", "2")),
+    listed("other year", paper(2020, "marking_scheme", "1")),
+    listed("listening", paper(2019, "listening_comprehension", "1")),
+  ];
+  assert.deepEqual(buttons(papers), {
+    paper: undefined,
+    "other number": undefined,
+    "other year": undefined,
+    listening: undefined,
+  });
+  assert.equal(openableCounterpart(papers, "not in the list"), undefined);
+});
+
+test('button: none for a "not yet recovered" scheme or paper, on the other one\'s page', () => {
+  assert.equal(
+    buttons([
+      listed("paper", paper(2018, "question_paper", "1")),
+      listed("scheme", paper(2018, "marking_scheme"), false),
+    ]).paper,
+    undefined
+  );
+  assert.equal(
+    buttons([
+      listed("paper", paper(2018, "question_paper", "1"), false),
+      listed("scheme", paper(2018, "marking_scheme")),
+    ]).scheme,
+    undefined
+  );
+});
+
+test("button: a placeholder still counts in the matching, so a known second paper leaves the scheme with no button", () => {
+  assert.deepEqual(
+    buttons([
+      listed("scheme", paper(2023, "marking_scheme")),
+      listed("paper 1", paper(2023, "question_paper", "1")),
+      listed("paper 2", paper(2023, "question_paper", "2"), false),
+    ]),
+    { scheme: undefined, "paper 1": undefined, "paper 2": undefined }
+  );
+});
+
+test("button: CAT and practical papers only ever open their own scheme", () => {
+  // Industrial Arts 2017, plus the drawing sheet of 2020.
+  assert.deepEqual(
+    buttons([
+      listed("scheme", paper(2017, "marking_scheme")),
+      listed("CAT scheme", paper(2017, "marking_scheme", "cat")),
+      listed("CAT paper", paper(2017, "practical_paper", "cat")),
+      listed("drawing sheet", paper(2017, "practical_paper", "drawingsheet")),
+      listed("paper", paper(2017, "question_paper")),
+    ]),
+    { scheme: "paper", "CAT scheme": "CAT paper", "CAT paper": "CAT scheme", "drawing sheet": undefined, paper: "scheme" }
+  );
+  // A CAT paper whose own scheme is missing doesn't borrow the plain one.
+  assert.deepEqual(
+    buttons([
+      listed("scheme", paper(2024, "marking_scheme")),
+      listed("CAT paper", paper(2024, "practical_paper", "cat")),
+      listed("paper", paper(2024, "question_paper")),
+    ]),
+    { scheme: "paper", "CAT paper": undefined, paper: "scheme" }
   );
 });

@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   countUnrecoveredMatchesCached,
-  listExamSeries,
-  listSubjects,
-  listYears,
+  listSearchFilterOptionsCached,
   searchPublicArtifactsPageCached,
 } from "@/lib/db/queries";
 import { artifactTypeLabel, paperVariantLabel } from "@/lib/artifact-naming";
@@ -28,8 +26,10 @@ export const metadata: Metadata = {
 // search text, exam level, year, subject, page number). Next.js always
 // treats a page like that as needing to render fresh every time — it
 // can't use the simple whole-page caching that other public pages use.
-// Instead, the caching happens one level down, on the database query
-// itself; see searchPublicArtifactsPageCached in src/lib/db/queries.ts.
+// Instead, the caching happens one level down, on the database queries
+// themselves: 60 seconds for a search (searchPublicArtifactsPageCached) and
+// an hour for the dropdowns' choices (listSearchFilterOptionsCached), both
+// in src/lib/db/queries.ts.
 export const dynamic = "force-dynamic";
 
 // "searchParams" are the bits of a web address after the `?`, e.g. in
@@ -88,19 +88,16 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
 
   // These don't depend on each other (the page's own search results, plus
   // the option lists for the three filter dropdowns), so we fetch them
-  // all at once instead of one after another.
+  // both at once instead of one after another.
   //
   // This combines both destructuring styles at once: the outer square
-  // brackets unpack Promise.all's list of four results (array
-  // destructuring, as on the homepage), and the curly braces around the
-  // *first* one additionally unpack that single result's fields by name
-  // (object destructuring, as in artifact-naming.ts) -- all in one
-  // statement.
-  const [{ records, total, page, limit, totalPages }, examSeries, subjects, years] = await Promise.all([
+  // brackets unpack Promise.all's list of two results (array
+  // destructuring, as on the homepage), and the curly braces inside
+  // additionally unpack each result's fields by name (object
+  // destructuring, as in artifact-naming.ts) -- all in one statement.
+  const [{ records, total, page, limit, totalPages }, { examSeries, subjects, years }] = await Promise.all([
     searchPublicArtifactsPageCached(filters, { page: pageParam, limit: limitParam }),
-    listExamSeries(),
-    listSubjects(),
-    listYears(),
+    listSearchFilterOptionsCached(),
   ]);
 
   // `Boolean(x)` converts any value to a plain true/false. Here, the result
