@@ -34,7 +34,8 @@ in the repository.
     only). The search box understands years ("2018"), exam levels
     however they're written ("Year 11", "Form 5", "SISC L1") and short
     subject names ("maths"); every other word must match
-    (`src/lib/search-query.ts`).
+    (`src/lib/search-query.ts`). Searches are cached for 60 seconds, the
+    filter lists for an hour.
   - `/browse` — click-through by exam level → year → subject → paper
     (`/browse` → `/browse/[series]` → `/browse/[series]/[year]` →
     `/browse/[series]/[year]/[subject]`); a series or year with nothing
@@ -48,7 +49,9 @@ in the repository.
     `src/lib/subject-years.ts`).
   - `/exams/[series]/[year]/[subject]/[artifact]` — document page for a
     published paper or a "not yet recovered" placeholder; 404s if neither
-    exists at that address.
+    exists at that address. A paper with a matching marking scheme gets an
+    "Open marking scheme" button, and the scheme's page an "Open exam paper"
+    one (same matching as the all-years page).
   - `/missing` — every paper known to be missing, by exam level, each with
     an "Email it to us" link for sending in a copy.
   - `/about` — project purpose, ownership, rights statement, correction process.

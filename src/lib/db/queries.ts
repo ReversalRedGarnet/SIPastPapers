@@ -576,6 +576,30 @@ export const searchPublicArtifactsPageCached = unstable_cache(
   { revalidate: 60 }
 );
 
+export interface SearchFilterOptions {
+  examSeries: ExamSeries[];
+  subjects: Subject[];
+  years: number[];
+}
+
+/**
+ * The choices in the /results page's three dropdowns (exam level, subject,
+ * year), cached for an hour: they only change when the operator adds a new
+ * year or subject, so they needn't be read again for every search.
+ *
+ * Only /results uses this. Other pages keep calling the three list functions
+ * directly, because Next.js gives a page the shortest refresh time of any
+ * cache it reads -- so sharing this one would tie their refresh times to it.
+ */
+export const listSearchFilterOptionsCached = unstable_cache(
+  async (): Promise<SearchFilterOptions> => {
+    const [examSeries, subjects, years] = await Promise.all([listExamSeries(), listSubjects(), listYears()]);
+    return { examSeries, subjects, years };
+  },
+  ["search-filter-options"],
+  { revalidate: 3600 }
+);
+
 /**
  * How many "not yet recovered" placeholders match the same filters -- for
  * the /results page's note under a search that found nothing it can open.

@@ -3,7 +3,9 @@ import type { ArtifactType, PublicExamRecord } from "@/types/domain";
 /**
  * Arranges one subject's papers for its all-years page
  * (src/app/browse/[series]/subjects/[subject]/page.tsx): grouped by year,
- * with each marking scheme beside the paper it belongs to.
+ * with each marking scheme beside the paper it belongs to. A paper's own page
+ * uses the same matching for its "Open marking scheme" button (see
+ * openableCounterpart below).
  *
  * Pure -- no database -- so the matching can be tested on its own.
  */
@@ -60,6 +62,33 @@ const TYPE_ORDER: readonly ArtifactType[] = [
 export function groupPapersByYear<T extends MatchablePaper>(papers: readonly T[]): SubjectYear<T>[] {
   const years = Array.from(new Set(papers.map((p) => p.year))).sort((a, b) => b - a);
   return years.map((year) => ({ year, rows: rowsForYear(papers.filter((p) => p.year === year)) }));
+}
+
+/**
+ * The other half of a paper's pair, for the extra button on its page: a
+ * question or practical paper's marking scheme, or a marking scheme's paper.
+ * Undefined when nothing is matched to it, or when the match can't be opened
+ * (a "not yet recovered" placeholder) -- either way, no button.
+ *
+ * It looks the pair up in groupPapersByYear's own result, so a paper's page
+ * and its subject's all-years page can never disagree. That's also why
+ * `papers` must be the subject's full list, placeholders included: they count
+ * in the matching, even though they never get a button.
+ */
+export function openableCounterpart<T extends MatchablePaper & { id: string; openable: boolean }>(
+  papers: readonly T[],
+  currentId: string
+): T | undefined {
+  // `.flatMap()` joins every year's lines into one single list.
+  for (const { paper, markingScheme } of groupPapersByYear(papers).flatMap((y) => y.rows)) {
+    // `?.` gives undefined, rather than an error, on a line with no scheme.
+    if (paper.id !== currentId && markingScheme?.id !== currentId) continue;
+    const other = paper.id === currentId ? markingScheme : paper;
+    // On an unmatched scheme's own line, `paper` is that scheme and there's
+    // no `markingScheme`, so `other` is undefined here too.
+    return other?.openable ? other : undefined;
+  }
+  return undefined;
 }
 
 function rowsForYear<T extends MatchablePaper>(papers: T[]): PaperRow<T>[] {
